@@ -6,17 +6,18 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.12'
 
       - name: Install dependencies
         run: pip install requests curl_cffi
@@ -38,3 +39,11 @@ jobs:
             echo "Error: sitemap_part files not found!"
             exit 1
           fi
+
+      # GitHub switches scheduled workflows off after 60 days without repo activity.
+      # Re-enabling it on every run resets that timer, so the daily update never stops.
+      - name: Keep the schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/update.yml/enable
